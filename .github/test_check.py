@@ -376,13 +376,27 @@ class AddIssueSkillTest(unittest.TestCase):
 
     def test_direct_repository_structure_and_story_routing(self):
         text = (root / 'skills/autop-add-issue/SKILL.md').read_text()
+        needs = text.split('## What Autop needs from an issue', 1)[1].split('## Step 1', 1)[0]
+        needs = ' '.join(needs.split())
+        self.assertIn(
+            'A repository with exactly one non-human story, whatever that story blocks, is a '
+            '**direct repository**',
+            needs,
+        )
+        self.assertIn(
+            'Autop labels an approved direct story `release-ready`. The label releases the '
+            "stories it blocks while its pull request stays held for the epic's release; nobody "
+            'needs to add the label by hand.',
+            needs,
+        )
         structure = text.split('### Issue structure', 1)[1].split('## Step 4', 1)[0]
         structure = ' '.join(structure.split())
         self.assertIn(
-            'a repository with exactly one non-human story, where that story blocks no story '
-            'in another repository, is **direct**; every other repository is **integration**',
+            'a repository with exactly one non-human story is **direct**, whatever that story '
+            'blocks; every other repository is **integration**',
             structure,
         )
+        self.assertNotIn('blocks no story', text)
         self.assertIn(
             'The epic body always records `Integration branch: epic/NNN-<slug>` and names '
             'direct repositories on `Direct repositories:`.',

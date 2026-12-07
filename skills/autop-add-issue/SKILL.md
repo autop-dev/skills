@@ -45,13 +45,16 @@ creating issues and integration refs in Step 5.
   `Blocked-by:` body lines (the fallback, and what epic finalize re-checks).
 - **Epic repository routing**: the epic body always records `Integration
   branch: epic/NNN-<slug>`. A repository with exactly one non-human story,
-  where that story blocks no story in another repository, is a **direct
-  repository** and is named on the epic's `Direct repositories:` line. It has
-  no integration branch; its story omits `Integration branch:`, and its PR
-  targets the default branch as that repository's release. Every other
-  repository is an **integration repository**: the branch exists there, each
-  story body mirrors the epic's line, story PRs target it, and only the epic's
-  release PR targets the default branch. ATC refuses inconsistent routing.
+  whatever that story blocks, is a **direct repository** and is named on the
+  epic's `Direct repositories:` line. It has no integration branch; its story
+  omits `Integration branch:`, and its PR targets the default branch as that
+  repository's release. Every other repository is an **integration
+  repository**: the branch exists there, each story body mirrors the epic's
+  line, story PRs target it, and only the epic's release PR targets the default
+  branch. ATC refuses inconsistent routing.
+- Autop labels an approved direct story `release-ready`. The label releases
+  the stories it blocks while its pull request stays held for the epic's
+  release; nobody needs to add the label by hand.
 - **Optional `Spec:` line** pinning a commit of the project's control repo; a
   spec in any other repo fails the implement job.
 - A **short issue brief** in the applicable story, standalone, human-task or
@@ -359,10 +362,10 @@ gates or raising the timeout to make an oversized story fit.
 - **One user story passing the sizing gate →** one plain issue (no epic).
 - **Two or more stories →** one **epic** in the source-of-truth repo + one
   issue per story. Classify each repository the epic changes: a repository
-  with exactly one non-human story, where that story blocks no story in
-  another repository, is **direct**; every other repository is
-  **integration**. The epic body always records `Integration branch:
-  epic/NNN-<slug>` and names direct repositories on `Direct repositories:`.
+  with exactly one non-human story is **direct**, whatever that story blocks;
+  every other repository is **integration**. The epic body always records
+  `Integration branch: epic/NNN-<slug>` and names direct repositories on
+  `Direct repositories:`.
   In integration repositories the branch is created from the default branch
   before stories are filed and every story body carries the epic's
   `Integration branch:` line verbatim. A direct repository has no integration
