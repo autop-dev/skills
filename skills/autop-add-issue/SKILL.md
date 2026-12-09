@@ -434,11 +434,11 @@ and `Blocked-by:` lines); sub-issues are non-duplicative and cover the epic;
 swapping two sub-issue bodies would be obviously wrong. Revise until true.
 
 **Show the user the planned issues** — titles, repos (with the inference
-reason), priority, board, epic/sub-issue structure, blockers, per-story code
-estimates, verification runtime assumptions, and every cross-repository read
-as `reading repo -> source repo` with its confirmed `read_repos` edge or
-staging prerequisite — and get an explicit yes. Issue creation is
-outward-facing. For an epic, name for each
+reason), priority, board, epic/sub-issue structure, blockers, each issue's
+assignees, per-story code estimates, verification runtime assumptions, and
+every cross-repository read as `reading repo -> source repo` with its confirmed
+`read_repos` edge or staging prerequisite — and get an explicit yes. Issue
+creation is outward-facing. For an epic, name for each
 repo a story changes either "integration branch cut from `<default>`" or
 "direct: story PR targets `<default>`", using the GitHub default branch read
 with
@@ -462,8 +462,13 @@ issue's URL on the first line (`created <url>`).
 autop issue add --board "$BOARD" --repo <ORG>/<repo> --priority P2 \
   --title '<title>' --body-file <body.md> \
   [--spec "$SPEC_REPO@$SPEC_SHA:specs/NNN-<slug>/spec.md#user-story-<n>"] \
+  [--assignee <login>]... [--no-assignee] \
   [--epic] [--human] [--parent <ORG>/<repo>#<epic>] [--blocked-by <ref>]...
 ```
+
+Issues are assigned to the person running the command (`@me`) by default.
+Pass `--assignee <login>` (repeatable) or `--no-assignee` only when the person
+explicitly asks for different assignees or no assignee.
 
 **Epic — create in this order** (a link can only name an issue that exists):
 
