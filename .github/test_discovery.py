@@ -617,7 +617,8 @@ EXAMPLE_VALUES = [
     'services[1].purpose: error reporting', 'services[1].evidence[0]: sentry-sdk (package)',
     'services[1].evidence[1]: SENTRY_DSN (environment key name)', 'data_stores[0].name: PostgreSQL',
     'data_stores[0].purpose: primary store', 'data_stores[0].managed_by: Cloud SQL',
-    'posture.mode: careful', 'posture.data_changes: additive', 'posture.rollout: staged']
+    'posture.mode: careful', 'posture.data_changes: additive', 'posture.rollout: staged',
+    '## Change posture: Specify the smallest safe change and preserve existing behaviour.\\nRoll changes through staging before production.']
 
 
 class ProfileTest(unittest.TestCase):
@@ -654,6 +655,21 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), EXAMPLE_VALUES)
 
+    def test_stored_posture_and_guidance_are_proposed_and_risky_guidance_is_withheld(self):
+        example = (SKILL / 'references/example-profile.md').read_text()
+        result = self.read(example)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for proposed in ('posture.mode: careful', 'posture.data_changes: additive',
+                         'posture.rollout: staged', '## Change posture: Specify the smallest safe change'):
+            self.assertIn(proposed, result.stdout)
+
+        token = 'ghp_' + 'a1B2' * 9
+        risky_example = re.sub(r'(?s)(## Change posture\n\n).*?(\n\n## Notes)', rf'\1Keep {token} here.\2', example)
+        result = self.read(risky_example)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('## Change posture: <withheld>', result.stdout)
+        self.assertNotIn(token, result.stdout + result.stderr)
+
     def test_credentials_in_a_valid_profile_are_withheld(self):
         example = (SKILL / 'references/example-profile.md').read_text()
         head, sep, body = example.partition('\n---\n')
@@ -668,13 +684,13 @@ class ProfileTest(unittest.TestCase):
                  'Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8Qr9: key-is-the-secret')
         result = self.read(f'{head}\n{extra}{sep}{body}')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), EXAMPLE_VALUES + [
+        self.assertEqual(result.stdout.splitlines(), EXAMPLE_VALUES[:-1] + [
             'notes_url: <withheld>', 'api_token: <withheld>', 'extra[0]: <withheld>', 'extra[1]: <withheld>',
             'api_key: <withheld>', 'auth: <withheld>', 'tokens: <withheld>', 'deploy_notes: <withheld>',
-            'empty_password: null', '<withheld>: <withheld>'])
+            'empty_password: null', '<withheld>: <withheld>', EXAMPLE_VALUES[-1]])
         self.assertNotIn('secret', result.stdout)
         self.assertNotIn('Ab1Cd2', result.stdout)
-        self.assertNotIn('## ', result.stdout)
+        self.assertNotRegex(result.stdout, r'(?m)^## (?!Change posture:)')
 
 
 def git_repo(path, origin, *, commit=None, remote_branches=()):

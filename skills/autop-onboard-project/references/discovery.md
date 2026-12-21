@@ -181,14 +181,17 @@ prints one `unreadable:` line and nothing from the file; so does a machine
 without PyYAML (the person can install it and re-run). The checkout's own
 files are dropped from Python's import path, so none of them runs. A readable one
 prints each front matter value as one `key.path: value` line
-(`ci.gates[0]: lint`), comments dropped. A key named like a secret (it
+(`ci.gates[0]: lint`), comments dropped, followed by the stored
+`## Change posture` text as its proposed default. A key named like a secret (it
 contains `KEY`, `SECRET`, `TOKEN`, `PASS`, `PWD`, `DSN`, `CREDENTIAL`,
 `PRIVATE` or `AUTH`) prints `<withheld>` for its whole value, a block, list
 or multi-line string included. Any other value that looks like a credential
 (a URL with user information, a fragment or a query string; a known token
 prefix; a private key; a `NAME=value` pair; a long mixed-case or hex
-string), on any of its lines, prints `<withheld>`. A missing file prints
-nothing, and `gh` reports `HTTP 404`. Offline, the first line is
+string), on any of its lines, prints `<withheld>`. Credential-looking change
+guidance likewise prints only `<withheld>`; the carry check in
+[questions.md](questions.md) then stops the run before anything is written.
+A missing file prints nothing, and `gh` reports `HTTP 404`. Offline, the first line is
 `p=$(git -C "$AP" show origin/HEAD:profile/<repo>.md) &&`.
 
 ```sh
@@ -221,7 +224,16 @@ def show(path, v, up=()):
     else:
         s = "[]" if v == [] else "{}" if v == {} else "null" if v is None else str(v).lower() if isinstance(v, bool) else str(v)
         print(path + ": " + ("<withheld>" if risky(s) else s.replace("\n", "\\n")))
-show("", d)'
+show("", d)
+b = t[t.index("---", 1) + 1:]
+if "## Change posture" in b:
+    start = b.index("## Change posture") + 1
+    end = next((i for i in range(start, len(b)) if b[i].startswith("## ")), len(b))
+    while start < end and not b[start]: start += 1
+    while end > start and not b[end - 1]: end -= 1
+    guidance = "\n".join(b[start:end])
+    checked = re.sub(r"\?(?!\S)", "", guidance)
+    print("## Change posture: " + ("<withheld>" if risky(checked) else guidance.replace("\n", "\\n")))'
 ```
 
 ## Branches

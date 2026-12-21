@@ -24,9 +24,13 @@ Enter or "yes" keeps the default; a number or a name changes it.
   system (question 4, with its files); a stored value the checkout agrees
   with. Anything else is asked.
 - **The answer wins over the evidence.** Record what the person says, even
-  when the checkout suggests otherwise; never argue. A value outside an
-  enumeration is recorded as `other` and the person's words go into the
-  matching prose section.
+  when the checkout suggests otherwise; never argue. Outside the three
+  `posture` keys, a value outside an enumeration is recorded as `other` and
+  the person's words go into the matching prose section. For
+  `posture.mode`, `posture.data_changes` and `posture.rollout`, accept only
+  the listed enumeration word or its number and re-ask until one is given;
+  never record `other`. The person's own posture words go only in
+  `## Change posture` as question 10's guidance.
 - **A list is one question.** Questions 6 to 8 each show every entry the
   evidence (or the stored profile) gives, numbered, with its proposed
   values, and take one answer for the whole list: Enter or "yes" keeps it;
@@ -55,6 +59,11 @@ Enter or "yes" keeps the default; a number or a name changes it.
 | 9 | Delivery posture mode: how cautiously should work be specified? | no default on a first run; the stored value on a re-run | 1. careful — established product, smallest safe changes 2. lean — unproven idea, thin first slice 3. fast — speed first, whole features at once | `posture.mode` |
 | 10 | Delivery posture refinements and guidance, one list: data changes, rollout and the person's own guidance | defaults for the selected mode: careful → `additive`, `staged`; lean → `versioned`, `direct`; fast → `free`, `direct`; on a re-run the stored values and guidance | data changes: 1. additive 2. versioned 3. free; rollout: 1. staged 2. direct; guidance: free text | `posture.data_changes`, `posture.rollout`, `## Change posture` |
 | 11 | Anything else to record (who deploys, release checklist, freeze windows)? | nothing; on a re-run the stored `## Notes` text is kept and an answer is appended below it | free text | `## Notes` |
+
+On a re-run, Enter or "yes" at question 10 keeps the displayed stored data
+changes, rollout and guidance defaults, and the stored guidance is written
+back unchanged. Write "Nothing recorded." only when there is no stored
+guidance default and the person gives no new guidance.
 
 The skill writes the four factual prose sections and `## Change posture`
 from the answers, one or two sentences each, in the person's terms; a section
@@ -154,13 +163,14 @@ once the control repository's pull request merges.
   named in the write list. A key the filter withholds only for a substring
   of its name (`monkey_tests` holds `KEY`) is `keep`: copied verbatim,
   still shown as `<withheld>`, and named in the write list as "kept, value
-  not shown". The same check prints `stop notes`, never a line of it, when
-  the stored `## Notes` text fails the credential test (a `?` before a
-  space or the end of a line is prose, not a query string). It runs once
-  before the interview, right after the branch checks below, and again in
-  Step 3 on the re-fetched file: on `stop notes` say that the stored Notes
-  hold a credential-looking string, never show it, write nothing, and stop;
-  the person removes it from `profile/<repo>.md` by hand and runs again.
+  not shown". The same check prints `stop change posture` or `stop notes`,
+  never a line of either section, when the stored `## Change posture` or
+  `## Notes` text fails the credential test (a `?` before a space or the end
+  of a line is prose, not a query string). It runs once before the interview,
+  right after the branch checks below, and again in Step 3 on the re-fetched
+  file. On either `stop` line say that the named stored section holds a
+  credential-looking string, never show it, write nothing, and stop; the
+  person removes it from `profile/<repo>.md` by hand and runs again.
 
 ```sh
 printf '%s\n' "$p" | python3 -E -c '
@@ -191,7 +201,14 @@ for key in ("branches", "ci", "posture"): unknown(key + ".", d.get(key), KNOWN[k
 for key in ("deploy", "environments", "services", "data_stores"):
     for i, x in enumerate(d.get(key) if isinstance(d.get(key), list) else ()): unknown("%s[%d]." % (key, i), x, KNOWN[key])
 b = t[t.index("---", 1) + 1:]
-if "## Notes" in b and risky(re.sub(r"\?(?!\S)", "", "\n".join(b[b.index("## Notes") + 1:]))): print("stop notes")'
+def section(name):
+    if name not in b: return None
+    start = b.index(name) + 1
+    end = next((i for i in range(start, len(b)) if b[i].startswith("## ")), len(b))
+    return "\n".join(b[start:end])
+guidance, notes = section("## Change posture"), section("## Notes")
+if guidance is not None and risky(re.sub(r"\?(?!\S)", "", guidance)): print("stop change posture")
+if notes is not None and risky(re.sub(r"\?(?!\S)", "", notes)): print("stop notes")'
 ```
 
 - **`updated`** is set to today. A repository whose file would not change

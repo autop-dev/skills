@@ -107,6 +107,28 @@ class Questions(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn('keep posture', result.stdout)
 
+    def test_carry_script_stops_on_credential_looking_change_posture(self):
+        profile = '\n'.join([
+            '---', 'profile: 1', 'repository: acme/api', 'updated: 2026-01-01',
+            'posture: {mode: careful, data_changes: additive, rollout: staged}',
+            '---', '', '## Change posture', '', 'Keep ' + TOKEN + ' here.', '',
+            '## Notes', '', 'Nothing recorded.', ''])
+        result = carry(profile)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ['stop change posture'])
+        self.assertNotIn(TOKEN, result.stdout + result.stderr)
+        self.assertIn('On either `stop` line say that the named stored section holds a credential-looking string', FLAT)
+
+    def test_posture_enumerations_are_reasked_and_never_recorded_as_other(self):
+        answer_rule = FLAT.split('**The answer wins over the evidence.**', 1)[1].split('**A list is one question.**', 1)[0]
+        for key in ('`posture.mode`', '`posture.data_changes`', '`posture.rollout`'):
+            self.assertIn(key, answer_rule)
+        self.assertIn('re-ask until one is given', answer_rule)
+        self.assertIn('never record `other`', answer_rule)
+        self.assertIn("person's own posture words go only in `## Change posture`", answer_rule)
+        self.assertIn('Enter or "yes" at question 10 keeps the displayed stored data changes, rollout and guidance defaults',
+                      FLAT)
+
     def test_guidance_answer_is_under_the_refusal_rule(self):
         refusal = FLAT.split('## The refusal rule', 1)[1].split('## The `## Branches', 1)[0]
         self.assertIn("Question 10's free text guidance", refusal)
@@ -165,8 +187,8 @@ class Questions(unittest.TestCase):
                 result = carry('\n'.join(head + notes + ['']))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, '')
-        self.assertIn('on `stop notes` say that the stored Notes hold a credential-looking string, never show it, '
-                      'write nothing, and stop', FLAT)
+        self.assertIn('On either `stop` line say that the named stored section holds a credential-looking string, '
+                      'never show it, write nothing, and stop', FLAT)
 
     def test_recovery_masks_commit_subjects(self):
         """SC-003: a local branch's commits are shown before `-B` resets it, credential-looking subjects withheld."""
