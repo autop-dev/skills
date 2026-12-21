@@ -10,8 +10,10 @@ created, and the skill never rewrites it.
 The file is Markdown with a YAML front matter block delimited by `---` lines,
 followed by prose sections. A consumer that needs only the facts parses the
 front matter and ignores the prose. This page restates the contract of the
-Autop control repository (`specs/034-onboarding-interview/contracts/project-profile.md`);
-the two do not diverge, and the skills repository's CI validates
+Autop control repository (`specs/034-onboarding-interview/contracts/project-profile.md`),
+extended by spec 104's
+`specs/104-delivery-posture/contracts/delivery-posture.md`; the contracts and
+this page do not diverge, and the skills repository's CI validates
 [example-profile.md](example-profile.md) against the required keys below.
 
 ## Front matter
@@ -59,8 +61,18 @@ data_stores:                     # required; may be an empty list
   - name: PostgreSQL             # required
     purpose: primary store       # required
     managed_by: Cloud SQL        # optional; the hosting service, by name
+posture:                         # optional; how cautiously work on this repository is specified
+  mode: careful                  # required inside the block; one of careful | lean | fast
+  data_changes: additive         # required inside the block; one of additive | versioned | free
+  rollout: staged                # required inside the block; one of staged | direct
 ---
 ```
+
+The `posture` block is optional. When it is present, all three values are
+enumeration words; it follows `data_stores` in the key order. A consumer that
+finds no block, a block without `mode`, or a value outside an enumeration
+treats the repository's posture as **not recorded**, says so and never guesses
+one from other profile keys.
 
 ### Required keys
 
@@ -80,18 +92,22 @@ data_stores:                     # required; may be an empty list
 | `ci.system` | `github-actions`, `gitlab-ci`, `jenkins`, `cloud-build`, `circleci`, `other`, `none` |
 | `deploy[].kind` | `firebase-hosting`, `cloud-run`, `compute-vm`, `kubernetes`, `docker-compose`, `serverless`, `static-site`, `app-store`, `package-registry`, `other` |
 | `deploy[].trigger` | `push-to-release`, `tag`, `manual`, `other` |
+| `posture.mode` | `careful`, `lean`, `fast` |
+| `posture.data_changes` | `additive`, `versioned`, `free` |
+| `posture.rollout` | `staged`, `direct` |
 
 ## Prose sections
 
-After the front matter, in this order, each introduced by a level-two
-heading. A section the person had nothing to say about carries the single
+After the front matter are six sections of prose, in this order, each introduced
+by a level-two heading. A section the person had nothing to say about carries the single
 line "Nothing recorded."
 
 1. `## Branches and delivery` — how a change reaches production, in words.
 2. `## CI/CD` — what runs, where it is configured, what blocks a merge.
 3. `## Deploy and environments` — the targets, the environments, who deploys.
 4. `## Third-party services` — one line per service with its purpose.
-5. `## Notes` — anything else the person wanted recorded. The skill never
+5. `## Change posture` — the person's own guidance for work on this repository.
+6. `## Notes` — anything else the person wanted recorded. The skill never
    edits this section's text on a later run; it only keeps it.
 
 ## What must never appear
@@ -111,8 +127,9 @@ line "Nothing recorded."
 ## Who reads it
 
 - **People** edit the file by hand; the prose sections are theirs.
-- **`autop-add-issue`** reads `branches` for every repository a story
-  changes and names them in its confirmation. Autop's epic integration
+- **`autop-add-issue`** reads `branches` and the delivery posture for every
+  repository a story changes and names them in its confirmation. The console's
+  planning chat also reads the posture. Autop's epic integration
   branches are cut from, and its release pull requests target, the
   repository's default branch; a profile whose `develop` differs is
   information for the person until the control plane reads profiles.
@@ -128,7 +145,7 @@ Keep the front matter between the two `---` lines valid YAML, keep every
 required key, use only the enumeration values above, and refresh `updated`
 to the day of the edit. To add a service, append an entry with `name` and
 `purpose` (and `evidence` if you like) to `services` and a line to
-`## Third-party services`. Write prose under the five headings
+`## Third-party services`. Write prose under the six headings
 in their order; put anything that fits nowhere else under `## Notes`, which
 a later run of the skill keeps verbatim, together with any key it does not
 know.

@@ -24,9 +24,13 @@ Enter or "yes" keeps the default; a number or a name changes it.
   system (question 4, with its files); a stored value the checkout agrees
   with. Anything else is asked.
 - **The answer wins over the evidence.** Record what the person says, even
-  when the checkout suggests otherwise; never argue. A value outside an
-  enumeration is recorded as `other` and the person's words go into the
-  matching prose section.
+  when the checkout suggests otherwise; never argue. Outside the three
+  `posture` keys, a value outside an enumeration is recorded as `other` and
+  the person's words go into the matching prose section. For
+  `posture.mode`, `posture.data_changes` and `posture.rollout`, accept only
+  the listed enumeration word or its number and re-ask until one is given;
+  never record `other`. The person's own posture words go only in
+  `## Change posture` as question 10's guidance.
 - **A list is one question.** Questions 6 to 8 each show every entry the
   evidence (or the stored profile) gives, numbered, with its proposed
   values, and take one answer for the whole list: Enter or "yes" keeps it;
@@ -35,8 +39,8 @@ Enter or "yes" keeps the default; a number or a name changes it.
   Several changes go in one answer, comma-separated. Only a required field
   an answer leaves out is asked after it. There is no per-entry question
   and no separate "another?" question, so a repository with one CI
-  workflow and one deploy manifest is asked at most eight questions
-  (1–3 and 5–9; question 4 is stated) when the defaults are kept (SC-001).
+  workflow and one deploy manifest is asked at most ten questions
+  (1–3 and 5–11; question 4 is stated) when the defaults are kept (SC-001).
 - Every answer passes the refusal rule below before it is kept.
 
 ## The questions, in order
@@ -52,15 +56,25 @@ Enter or "yes" keeps the default; a number or a name changes it.
 | 6 | Deploy targets and environments, one list: each target's name, kind, config, trigger and each environment's name, branch it follows, public URL; correct, drop or add in the same answer | the evidence rows: kind from the manifest, trigger from the workflow; environment names from workflow `environment:` keys, branch the release branch for `production`, URL none, never guessed | kind: 1. firebase-hosting 2. cloud-run 3. compute-vm 4. kubernetes 5. docker-compose 6. serverless 7. static-site 8. app-store 9. package-registry 10. other; trigger: 1. push-to-release 2. tag 3. manual 4. other; the long-lived branches for an environment's branch | `deploy[]`: `name`, `kind`, `config`, `trigger` ("nothing is deployed" → `[]`); `environments[]`: `name`, `branch`, `url` (optional keys left out when unanswered) |
 | 7 | Service hints, one list: keep, correct or drop each name and purpose, add a missing service with its purpose, in the same answer | the name and purpose from the evidence table | keep, a correction, `drop`, `add` | `services[]`: `name`, `purpose`, `evidence` (the package or key *name* that showed it; none for an added one) |
 | 8 | Data stores, one list: keep, correct or drop each name, purpose and managing service, add a missing store, in the same answer | the evidence's name; purpose `primary store` for the first; `managed_by` none | keep, a correction, `drop`, `add` | `data_stores[]`: `name`, `purpose`, `managed_by` |
-| 9 | Anything else to record (who deploys, release checklist, freeze windows)? | nothing; on a re-run the stored `## Notes` text is kept and an answer is appended below it | free text | `## Notes` |
+| 9 | Delivery posture mode: how cautiously should work be specified? | no default on a first run; the stored value on a re-run | 1. careful — established product, smallest safe changes 2. lean — unproven idea, thin first slice 3. fast — speed first, whole features at once | `posture.mode` |
+| 10 | Delivery posture refinements and guidance, one list: data changes, rollout and the person's own guidance | defaults for the selected mode: careful → `additive`, `staged`; lean → `versioned`, `direct`; fast → `free`, `direct`; on a re-run the stored values and guidance | data changes: 1. additive 2. versioned 3. free; rollout: 1. staged 2. direct; guidance: free text | `posture.data_changes`, `posture.rollout`, `## Change posture` |
+| 11 | Anything else to record (who deploys, release checklist, freeze windows)? | nothing; on a re-run the stored `## Notes` text is kept and an answer is appended below it | free text | `## Notes` |
 
-The skill writes the four factual prose sections from the answers, one or
-two sentences each, in the person's terms; a section with nothing to say
-carries "Nothing recorded.". The front matter keys follow the order of
+On a re-run, Enter or "yes" at question 10 keeps the displayed stored data
+changes, rollout and guidance defaults, and the stored guidance is written
+back unchanged. Write "Nothing recorded." only when there is no stored
+guidance default and the person gives no new guidance.
+
+The skill writes the four factual prose sections and `## Change posture`
+from the answers, one or two sentences each, in the person's terms; a section
+with nothing to say carries "Nothing recorded.". The front matter keys follow the order of
 [profile-format.md](profile-format.md); a key the person left unanswered
 and the contract marks optional is left out, never written as `null`.
 
 ## The refusal rule
+
+Question 10's free text guidance passes this rule before it is kept, just
+like every other answer.
 
 Before keeping any answer, free text included, refuse it when it would put
 into the profile: a credential or a credential-looking string (what the
@@ -112,13 +126,16 @@ once the control repository's pull request merges.
 - **Defaults** come from the stored profile through the filter in
   [discovery.md](discovery.md) "Existing profile"; a value it prints as
   `<withheld>` is never a default and is never written back: ask afresh.
-- **Rewritten:** the front matter keys this contract names and the four
-  factual prose sections, from the new answers. Unknown keys inside a
+- **Rewritten:** the front matter keys this contract names, including the
+  three `posture` keys, the four factual prose sections and `## Change posture`,
+  from the new answers. The stored posture values and `## Change posture` text
+  are proposed as defaults through the same filter as other stored values.
+  Unknown keys inside a
   `deploy`, `environments`, `services` or `data_stores` entry stay with the
   entry the person kept or corrected (renamed included); a dropped entry's
   keys go with it, named in the write list.
 - **Kept verbatim:** the `## Notes` text, never edited (a new answer to
-  question 9 is appended below it; a lone "Nothing recorded." gives way to
+  question 11 is appended below it; a lone "Nothing recorded." gives way to
   it); front matter keys the contract does not name, after the known keys
   of their mapping. Step 3 copies both with one script that re-fetches the
   raw file (the first line of the Step 1 command, `gh api …` or `git show`,
@@ -146,13 +163,14 @@ once the control repository's pull request merges.
   named in the write list. A key the filter withholds only for a substring
   of its name (`monkey_tests` holds `KEY`) is `keep`: copied verbatim,
   still shown as `<withheld>`, and named in the write list as "kept, value
-  not shown". The same check prints `stop notes`, never a line of it, when
-  the stored `## Notes` text fails the credential test (a `?` before a
-  space or the end of a line is prose, not a query string). It runs once
-  before the interview, right after the branch checks below, and again in
-  Step 3 on the re-fetched file: on `stop notes` say that the stored Notes
-  hold a credential-looking string, never show it, write nothing, and stop;
-  the person removes it from `profile/<repo>.md` by hand and runs again.
+  not shown". The same check prints `stop change posture` or `stop notes`,
+  never a line of either section, when the stored `## Change posture` or
+  `## Notes` text fails the credential test (a `?` before a space or the end
+  of a line is prose, not a query string). It runs once before the interview,
+  right after the branch checks below, and again in Step 3 on the re-fetched
+  file. On either `stop` line say that the named stored section holds a
+  credential-looking string, never show it, write nothing, and stop; the
+  person removes it from `profile/<repo>.md` by hand and runs again.
 
 ```sh
 printf '%s\n' "$p" | python3 -E -c '
@@ -160,9 +178,9 @@ import sys; sys.path[:] = [x for x in sys.path if x not in ("", ".")]
 import re, yaml
 t = sys.stdin.read().replace("\r\n", "\n").split("\n")
 d = yaml.safe_load("\n".join(t[1:t.index("---", 1)]))
-KNOWN = {"": "profile repository updated branches ci deploy environments services data_stores", "branches": "default release develop model release_pattern tags",
+KNOWN = {"": "profile repository updated branches ci deploy environments services data_stores posture", "branches": "default release develop model release_pattern tags",
     "ci": "system config gates", "deploy": "name kind config trigger", "environments": "name branch url", "services": "name purpose evidence",
-    "data_stores": "name purpose managed_by"}
+    "data_stores": "name purpose managed_by", "posture": "mode data_changes rollout"}
 CRED = re.compile("(api|access|secret|auth|client|signing|private)?(keys?|secrets?|tokens?|pass(words?|wd|phrase)?|pwd|dsn|credentials?|auth)")
 def cred(k):
     return any(CRED.fullmatch(w.lower()) for w in re.findall("[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", str(k)))
@@ -179,11 +197,19 @@ def unknown(path, v, known):
     for k, x in v.items() if isinstance(v, dict) else ():
         if str(k) not in known.split(): print(("drop " if bad({k: x}) else "keep ") + path + ("<withheld>" if risky(str(k)) else str(k)))
 unknown("", d, KNOWN[""])
-for key in ("branches", "ci"): unknown(key + ".", d.get(key), KNOWN[key])
+for key in ("branches", "ci", "posture"): unknown(key + ".", d.get(key), KNOWN[key])
 for key in ("deploy", "environments", "services", "data_stores"):
     for i, x in enumerate(d.get(key) if isinstance(d.get(key), list) else ()): unknown("%s[%d]." % (key, i), x, KNOWN[key])
 b = t[t.index("---", 1) + 1:]
-if "## Notes" in b and risky(re.sub(r"\?(?!\S)", "", "\n".join(b[b.index("## Notes") + 1:]))): print("stop notes")'
+def section(name):
+    if name not in b: return None
+    start = b.index(name) + 1
+    end = next((i for i in range(start, len(b)) if b[i].startswith("## ")), len(b))
+    return "\n".join(b[start:end])
+guidance = section("## Change posture")
+notes = "\n".join(b[b.index("## Notes") + 1:]) if "## Notes" in b else None
+if guidance is not None and risky(re.sub(r"\?(?!\S)", "", guidance)): print("stop change posture")
+if notes is not None and risky(re.sub(r"\?(?!\S)", "", notes)): print("stop notes")'
 ```
 
 - **`updated`** is set to today. A repository whose file would not change
