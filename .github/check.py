@@ -86,6 +86,17 @@ for key in PROFILE_KEYS:
         node = node.get(part) if isinstance(node, dict) else None
     if node is None:
         errors.append(f'{rel}: missing {key}')
+posture = profile.get('posture')
+if 'posture' in profile:
+    if not isinstance(posture, dict):
+        errors.append(f'{rel}: posture: not a mapping')
+    else:
+        posture_values = {'mode': ('careful', 'lean', 'fast'),
+                          'data_changes': ('additive', 'versioned', 'free'),
+                          'rollout': ('staged', 'direct')}
+        for key, allowed in posture_values.items():
+            if posture.get(key) not in allowed:
+                errors.append(f'{rel}: posture.{key}: not one of {", ".join(allowed)}')
 values, seen = [('', profile)], set()
 while values:
     key, value = values.pop()

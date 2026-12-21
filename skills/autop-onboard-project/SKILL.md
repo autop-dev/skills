@@ -12,21 +12,20 @@ front matter block that tools parse and prose sections that people own.
 People read and edit it; `autop-add-issue` reads its branches when filing
 work; the project audit reads its front matter. This skill fills it from the
 checkout first and from the person second, then writes it once, confirmed.
-The format is versioned (`profile: 1`) and documented in
-[references/profile-format.md](references/profile-format.md); a complete
+The format is versioned (`profile: 1`) and documented in [references/profile-format.md](references/profile-format.md); a complete
 example is [references/example-profile.md](references/example-profile.md).
 
 ## What the profile records
 
-- **Branches**: the default branch, the release branch (what production
-  runs), the develop branch (where feature work integrates), the branching
-  model, optional release-branch and tag globs.
+- **Branches**: default, release (what production runs), develop (where feature
+  work integrates), the branching model and optional release-branch and tag globs.
 - **CI**: the system, its configuration files, the checks a PR must pass.
 - **Deploy**: each target with its kind, configuration files and trigger.
 - **Environments**: each name with the branch it follows and its public URL.
 - **Services**: by name and purpose, with the package or key *name* seen.
 - **Data stores**: each store with its purpose and managing service.
-- **Prose**: five sections, `## Branches and delivery` to `## Notes`.
+- **Posture**: mode, data-change and rollout caution for specifying work.
+- **Prose**: six sections, `## Branches and delivery` to `## Notes`.
 
 ## Step 1 — Discover (read-only)
 
@@ -94,21 +93,22 @@ Ask one question at a time, in the order of
 [references/questions.md](references/questions.md): branches (release,
 develop, model), CI/CD (system, gates), deploy targets (kind, trigger) and
 environments (branch, public URL), third-party services (confirm or correct
-each hint, add missing ones with a purpose), data stores, then "anything
-else to record". Each shows the proposed default (stored value on a re-run,
-else the evidence) and numbered choices (the enumeration, or the values the
-evidence offers). What the evidence settles beyond doubt (one branch, one
-CI system) is stated, not asked. The person's answer wins over the
-evidence. Refuse an answer that would put a credential, an environment
-value or a URL with user information, a query string or a fragment in the
-profile: say the one-line rule of questions.md, never echo it, ask again.
+each hint, add missing ones with a purpose), data stores, posture mode,
+posture data changes, rollout and guidance, then "anything else to record".
+Each shows the proposed default (stored value on a re-run, else the evidence)
+and numbered choices (the enumeration, or the values the evidence offers).
+What the evidence settles beyond doubt (one branch, one CI system) is stated, not asked.
+The person's answer wins over the evidence. Refuse an answer that
+would put a credential, an environment value or a URL with user information,
+a query string or a fragment in the profile: say the one-line rule of
+questions.md, never echo it, ask again.
 
 ## Step 3 — Write (ask once, then do)
 
 1. **Assemble** `profile/<repo>.md`: front matter in the key order of
    [references/profile-format.md](references/profile-format.md) with
    `profile: 1`, `repository: <org>/<repo>`, `updated` today and every
-   required key, then the five prose sections in order; on a re-run keep
+   required key, then the six prose sections in order; on a re-run keep
    `## Notes` and unknown keys (questions.md "Re-runs"). Fill the
    `AGENTS.md` section from the template in questions.md (≤ 10 lines).
 2. **Show once** the profile, the section and the write list. `$AP_REPO`:

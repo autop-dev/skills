@@ -616,7 +616,8 @@ EXAMPLE_VALUES = [
     'services[0].evidence[1]: STRIPE_SECRET_KEY (environment key name)', 'services[1].name: Sentry',
     'services[1].purpose: error reporting', 'services[1].evidence[0]: sentry-sdk (package)',
     'services[1].evidence[1]: SENTRY_DSN (environment key name)', 'data_stores[0].name: PostgreSQL',
-    'data_stores[0].purpose: primary store', 'data_stores[0].managed_by: Cloud SQL']
+    'data_stores[0].purpose: primary store', 'data_stores[0].managed_by: Cloud SQL',
+    'posture.mode: careful', 'posture.data_changes: additive', 'posture.rollout: staged']
 
 
 class ProfileTest(unittest.TestCase):

@@ -22,15 +22,18 @@ required key, use only the values `profile-format.md` lists for
 `branches.model`, `ci.system`, `deploy[].kind` and `deploy[].trigger` (for
 example `trunk`, `github-actions`, `cloud-run`, `push-to-release`), and set
 `updated` to the day of your edit. To add a service, append a `name` and a
-`purpose` under `services`.
+`purpose` under `services`. The optional `posture` block records `mode`
+(`careful`, `lean`, `fast`), `data_changes` (`additive`, `versioned`, `free`)
+and `rollout` (`staged`, `direct`).
 
-The prose below it is yours. It has five sections, in this order:
+The prose below it is yours. It has six sections, in this order:
 
 1. `## Branches and delivery` — how a change reaches production.
 2. `## CI/CD` — what runs, where it is configured, what blocks a merge.
 3. `## Deploy and environments` — the targets, the environments, who deploys.
 4. `## Third-party services` — one line per service with its purpose.
-5. `## Notes` — anything else; a later run of the skill keeps it verbatim.
+5. `## Change posture` — your guidance for work on this repository.
+6. `## Notes` — anything else; a later run of the skill keeps it verbatim.
 
 A section with nothing to say carries the line "Nothing recorded."
 
@@ -52,5 +55,5 @@ https://github.com/autop-dev/skills/blob/main/skills/autop-onboard-project/refer
 
 Run `autop-onboard-project` again in the product repository's checkout. It
 shows the stored values as the defaults, rewrites the front matter and the
-first four sections from your answers, keeps `## Notes` and any key it does
+first five sections from your answers, keeps `## Notes` and any key it does
 not know, refreshes `updated`, and opens a pull request.
