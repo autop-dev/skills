@@ -190,6 +190,16 @@ class Questions(unittest.TestCase):
         self.assertIn('On either `stop` line say that the named stored section holds a credential-looking string, '
                       'never show it, write nothing, and stop', FLAT)
 
+    def test_credential_looking_notes_after_a_heading_stop_the_run(self):
+        """US1 scenario 6, FR-004: the check covers the complete Notes span copied by Step 3."""
+        profile = '\n'.join([
+            '---', 'profile: 1', 'repository: acme/api', 'updated: 2026-01-01', 'ci: {system: none}', '---', '',
+            '## Notes', '', '## Release checklist', 'DEPLOY_TOKEN=' + TOKEN, ''])
+        result = carry(profile)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ['stop notes'])
+        self.assertNotIn(TOKEN, result.stdout + result.stderr)
+
     def test_recovery_masks_commit_subjects(self):
         """SC-003: a local branch's commits are shown before `-B` resets it, credential-looking subjects withheld."""
         with tempfile.TemporaryDirectory() as tmp:

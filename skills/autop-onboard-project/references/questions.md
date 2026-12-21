@@ -206,7 +206,8 @@ def section(name):
     start = b.index(name) + 1
     end = next((i for i in range(start, len(b)) if b[i].startswith("## ")), len(b))
     return "\n".join(b[start:end])
-guidance, notes = section("## Change posture"), section("## Notes")
+guidance = section("## Change posture")
+notes = "\n".join(b[b.index("## Notes") + 1:]) if "## Notes" in b else None
 if guidance is not None and risky(re.sub(r"\?(?!\S)", "", guidance)): print("stop change posture")
 if notes is not None and risky(re.sub(r"\?(?!\S)", "", notes)): print("stop notes")'
 ```
