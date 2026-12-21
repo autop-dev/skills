@@ -16,4 +16,5 @@ python .github/check.py
 python .github/test_check.py -v
 python .github/test_discovery.py -v
 python .github/test_questions.py -v
+python .github/test_posture.py -v
 ```

@@ -18,3 +18,4 @@ Run as `/speckit.checklist autop readiness: one PR per story, at most 300 change
 
 - [ ] CHK014 — Is every human-task justified by a concrete Human intervention section (Action, Why automation cannot, Evidence, Resume when), with ordinary automated work and dependency waits kept out of human labels? [Feasibility, Issue]
 - [ ] CHK015 — Is every issue body under its ceiling (4,096 bytes story/standalone/human task, 6,144 bytes epic) with the machine lines present? [Scope, Issue]
+- [ ] CHK016 — Does spec.md record the delivery posture line, and do the spec, the plan and the story split follow that mode's rules and each repository's data-change and rollout values? [Consistency, Spec, Plan]

@@ -23,3 +23,4 @@ jobs:
       - run: python .github/test_check.py -v
       - run: python .github/test_discovery.py -v
       - run: python .github/test_questions.py -v
+      - run: python .github/test_posture.py -v
