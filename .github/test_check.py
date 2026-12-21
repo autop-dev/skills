@@ -264,6 +264,38 @@ Apache-2.0 licence of this repository.
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('URL with user info or query string', result.stderr)
 
+    def test_example_posture_passes(self):
+        result = run_check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_posture_value_outside_enumeration_fails_naming_the_key(self):
+        valid = {'mode': 'careful', 'data_changes': 'additive', 'rollout': 'staged'}
+        for key in valid:
+            with self.subTest(key=key):
+                values = valid | {key: 'unknown'}
+                block = 'posture:\n' + ''.join(f'  {name}: {value}\n' for name, value in values.items()).rstrip()
+                result = run_check(block)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f'{EXAMPLE}: posture.{key}: not one of ', result.stderr)
+
+    def test_posture_block_without_mode_fails(self):
+        result = run_check('posture:\n  data_changes: additive\n  rollout: staged')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{EXAMPLE}: posture.mode: not one of ', result.stderr)
+
+    def test_profile_without_posture_passes(self):
+        def remove_posture(tree):
+            example = tree / EXAMPLE
+            example.write_text(re.sub(r'\nposture:\n(?:  [^\n]+\n){3}', '\n', example.read_text(), count=1))
+
+        result = run_check(edit_root=remove_posture)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_posture_that_is_not_a_mapping_fails(self):
+        result = run_check('posture: careful')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{EXAMPLE}: posture: not a mapping', result.stderr)
+
     def test_recursive_alias_terminates(self):
         result = run_check('extra: &loop [*loop]')
         self.assertEqual(result.returncode, 0, result.stderr)

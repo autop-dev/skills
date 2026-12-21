@@ -10,6 +10,8 @@ import unittest
 root = Path(__file__).resolve().parents[1]
 SKILL = root / 'skills/autop-onboard-project'
 DOC = (SKILL / 'references/questions.md').read_text()
+FORMAT = (SKILL / 'references/profile-format.md').read_text()
+PROFILE_README = (SKILL / 'references/profile-README.md').read_text()
 BLOCK = re.search(r'```markdown\n(.*?)\n```', DOC, re.S)
 FLAT = ' '.join(DOC.split())
 
@@ -60,21 +62,86 @@ class Questions(unittest.TestCase):
         self.assertEqual([int(n) for n, _ in rows], list(range(1, len(rows) + 1)))
         keys = [k.strip() for _, k in rows]
         order = ['branches.release', 'branches.develop', 'branches.model', 'ci.system', 'ci.gates',
-                 'deploy[]', 'environments[]', 'services[]', 'data_stores[]', '## Notes']
+                 'deploy[]', 'environments[]', 'services[]', 'data_stores[]', 'posture.mode',
+                 'posture.data_changes', 'posture.rollout', '## Change posture', '## Notes']
         rows_of = [next(i for i, k in enumerate(keys) if f'`{o}' in k) for o in order]
         self.assertEqual(rows_of, sorted(rows_of))
         self.assertEqual(sorted(set(rows_of)), list(range(len(rows))))
 
-    def test_one_workflow_and_one_manifest_take_at_most_eight_questions(self):
+    def test_one_workflow_and_one_manifest_take_at_most_ten_questions(self):
         """SC-001: lists are one question each, with no "another?" follow-up; question 4 is stated."""
         rows = re.findall(r'^\| (\d+) \| ([^|]*)\|', DOC, re.M)
         for n, question in rows:
             self.assertNotIn('another', question.lower(), f'question {n} asks a follow-up')
             self.assertNotRegex(question.lower(), r'^each ', f'question {n} is asked per entry')
         self.assertIn('CI system', dict(rows)['4'])
-        self.assertLessEqual(len(rows) - 1, 8)
-        for needle in ('**A list is one question.**', 'no separate "another?" question', 'at most eight questions'):
+        self.assertLessEqual(len(rows) - 1, 10)
+        for needle in ('**A list is one question.**', 'no separate "another?" question', 'at most ten questions'):
             self.assertIn(needle, FLAT)
+
+    def test_format_documents_posture_block_and_enumerations(self):
+        front_matter = FORMAT.split('```yaml\n', 1)[1].split('\n```', 1)[0]
+        self.assertLess(front_matter.index('data_stores:'), front_matter.index('posture:'))
+        for key, values in {
+                'posture.mode': ('careful', 'lean', 'fast'),
+                'posture.data_changes': ('additive', 'versioned', 'free'),
+                'posture.rollout': ('staged', 'direct')}.items():
+            row = next(line for line in FORMAT.splitlines() if line.startswith(f'| `{key}` |'))
+            for value in values:
+                self.assertIn(f'`{value}`', row)
+        for needle in ('optional', 'without `mode`', 'outside an enumeration', '**not recorded**'):
+            self.assertIn(needle, FORMAT)
+
+    def test_format_and_readme_name_six_sections_with_change_posture_before_notes(self):
+        for document in (FORMAT, PROFILE_README):
+            self.assertIn('six sections', document)
+            self.assertLess(document.index('5. `## Change posture`'), document.index('6. `## Notes`'))
+            self.assertIn('"Nothing recorded."', document)
+
+    def test_carry_script_treats_posture_as_known(self):
+        profile = '\n'.join([
+            '---', 'profile: 1', 'repository: acme/api', 'updated: 2026-01-01',
+            'posture: {mode: careful, data_changes: additive, rollout: staged}',
+            '---', '', '## Change posture', '', 'Nothing recorded.', '', '## Notes', '', 'Nothing recorded.', ''])
+        result = carry(profile)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('keep posture', result.stdout)
+
+    def test_carry_script_stops_on_credential_looking_change_posture(self):
+        profile = '\n'.join([
+            '---', 'profile: 1', 'repository: acme/api', 'updated: 2026-01-01',
+            'posture: {mode: careful, data_changes: additive, rollout: staged}',
+            '---', '', '## Change posture', '', 'Keep ' + TOKEN + ' here.', '',
+            '## Notes', '', 'Nothing recorded.', ''])
+        result = carry(profile)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ['stop change posture'])
+        self.assertNotIn(TOKEN, result.stdout + result.stderr)
+        self.assertIn('On either `stop` line say that the named stored section holds a credential-looking string', FLAT)
+
+    def test_posture_enumerations_are_reasked_and_never_recorded_as_other(self):
+        answer_rule = FLAT.split('**The answer wins over the evidence.**', 1)[1].split('**A list is one question.**', 1)[0]
+        for key in ('`posture.mode`', '`posture.data_changes`', '`posture.rollout`'):
+            self.assertIn(key, answer_rule)
+        self.assertIn('re-ask until one is given', answer_rule)
+        self.assertIn('never record `other`', answer_rule)
+        self.assertIn("person's own posture words go only in `## Change posture`", answer_rule)
+        self.assertIn('Enter or "yes" at question 10 keeps the displayed stored data changes, rollout and guidance defaults',
+                      FLAT)
+
+    def test_guidance_answer_is_under_the_refusal_rule(self):
+        refusal = FLAT.split('## The refusal rule', 1)[1].split('## The `## Branches', 1)[0]
+        self.assertIn("Question 10's free text guidance", refusal)
+        self.assertIn('passes this rule before it is kept', refusal)
+
+    def test_skill_names_the_posture(self):
+        skill = (SKILL / 'SKILL.md').read_text()
+        records = skill.split('## What the profile records', 1)[1].split('## Step 1', 1)[0]
+        interview = skill.split('## Step 2 — Interview', 1)[1].split('## Step 3', 1)[0]
+        self.assertIn('**Posture**', records)
+        self.assertIn('six sections', records)
+        self.assertIn('posture mode', interview)
+        self.assertIn('posture data changes, rollout and guidance', interview)
 
     def test_unknown_keys_are_kept_unless_their_content_is_credential_looking(self):
         """FR-019, SC-003: a key withheld only for a substring of its name is copied; a credential-looking
@@ -120,8 +187,18 @@ class Questions(unittest.TestCase):
                 result = carry('\n'.join(head + notes + ['']))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, '')
-        self.assertIn('on `stop notes` say that the stored Notes hold a credential-looking string, never show it, '
-                      'write nothing, and stop', FLAT)
+        self.assertIn('On either `stop` line say that the named stored section holds a credential-looking string, '
+                      'never show it, write nothing, and stop', FLAT)
+
+    def test_credential_looking_notes_after_a_heading_stop_the_run(self):
+        """US1 scenario 6, FR-004: the check covers the complete Notes span copied by Step 3."""
+        profile = '\n'.join([
+            '---', 'profile: 1', 'repository: acme/api', 'updated: 2026-01-01', 'ci: {system: none}', '---', '',
+            '## Notes', '', '## Release checklist', 'DEPLOY_TOKEN=' + TOKEN, ''])
+        result = carry(profile)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ['stop notes'])
+        self.assertNotIn(TOKEN, result.stdout + result.stderr)
 
     def test_recovery_masks_commit_subjects(self):
         """SC-003: a local branch's commits are shown before `-B` resets it, credential-looking subjects withheld."""

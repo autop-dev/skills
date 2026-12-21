@@ -45,6 +45,10 @@ data_stores:
   - name: PostgreSQL
     purpose: primary store
     managed_by: Cloud SQL
+posture:
+  mode: careful
+  data_changes: additive
+  rollout: staged
 ---
 
 ## Branches and delivery
@@ -67,6 +71,11 @@ staging first, then to production after the staging smoke test passes.
 
 - Stripe: payments and subscription billing.
 - Sentry: error reporting.
+
+## Change posture
+
+Specify the smallest safe change and preserve existing behaviour.
+Roll changes through staging before production.
 
 ## Notes
 

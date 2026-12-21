@@ -98,9 +98,14 @@ creating issues and integration refs in Step 5.
    the "Source of truth:" line in `$AP/AGENTS.md`, else ask.
 6. **Profiles.** For every in-scope repo read `$AP/profile/<repo>.md` when
    present (written by `autop-onboard-project`; `<repo>` is the name without
-   the organisation) and note only `branches.default`, `branches.develop` and
-   `branches.release` from its front matter. A repo without one is fine; a
-   `profile:` other than `1` or unreadable front matter counts as absent, say so.
+   the organisation). Note `branches.default`, `branches.develop` and
+   `branches.release`, plus `posture.mode`, `posture.data_changes` and
+   `posture.rollout` from its front matter, and read its `## Change posture`
+   guidance. A repo without a profile is fine; a `profile:` other than `1` or
+   unreadable front matter counts as absent, say so. A missing `posture` block,
+   missing `mode`, or value outside the enumerations in
+   [references/posture.md](references/posture.md) is **not recorded**: say so
+   and never guess from other profile keys.
 7. **Cross-repository read access.** Record the Autop project's configured
    `read_repos` mapping from its project configuration in the console. Each
    entry is directional: `reading repo -> source repo`. A repository being in
@@ -133,6 +138,13 @@ exact values:
   the default) · P3 (cleanup).
 - **Backwards-incompatible? (API/SQL)** — no · YES (then it MUST ship
   coordinated across every consumer).
+- **Posture for this work** — read
+  [references/posture.md](references/posture.md). Propose the most cautious
+  recorded mode among the affected repositories, in the order careful, lean,
+  fast. The person may choose another mode for this work with a one-line reason.
+  When no affected repository has a recorded posture, the person must choose;
+  name `autop-onboard-project` as the way to record it and continue without
+  stopping.
 - **Human-only?** — a step only a person can do (create an account, add a
   secret through a person-only interface) becomes a `human-task` only after
   the evidence check below; infrastructure or production context alone is insufficient.
@@ -255,6 +267,13 @@ The installed CLI may name the commands `/speckit-*` (hyphen) instead of
 `/speckit.<name> <text>` means: load the `speckit-<name>` skill installed
 beside this one and follow it with `<text>` wherever it says `$ARGUMENTS`.
 Work in `$AP` on `main`; read code from the sibling checkouts when planning.
+
+Before authoring, read [references/posture.md](references/posture.md) and apply
+it when writing spec.md, plan.md and tasks.md. In spec.md, directly below the
+repositories line, require exactly
+`**Delivery posture**: <mode> (<source>); <repo>: data changes <value>, rollout <value>[; …]`.
+Under lean, require a `## Deferred` section listing what was left out and file
+none of its items.
 
 1. `/speckit.specify <the survey, verbatim>` → `specs/NNN-<slug>/spec.md` with
    prioritized user stories, Given/When/Then scenarios, `FR-###`, `SC-###`.
@@ -437,7 +456,9 @@ swapping two sub-issue bodies would be obviously wrong. Revise until true.
 reason), priority, board, epic/sub-issue structure, blockers, each issue's
 assignees, per-story code estimates, verification runtime assumptions, and
 every cross-repository read as `reading repo -> source repo` with its confirmed
-`read_repos` edge or staging prerequisite — and get an explicit yes. Issue
+`read_repos` edge or staging prerequisite. Also show the posture mode and its
+source, each repository's data-change and rollout values, and, under lean, the
+deferred items that will not be filed — and get an explicit yes. Issue
 creation is outward-facing. For an epic, name for each
 repo a story changes either "integration branch cut from `<default>`" or
 "direct: story PR targets `<default>`", using the GitHub default branch read
@@ -551,9 +572,11 @@ order (blockers first); `P0` starts immediately. Nothing else to do.
 - Every issue filed by an agent carries the `autop` label (`autop issue add`
   adds it); do not remove it.
 - Never print, store or pass a token; `gh` holds the login.
+- Never let a posture or a profile's guidance relax the sizing gate, the gates
+  or any rule in references/posture.md's "What no mode changes".
 - **Keep aligned** (for maintainers of this skill, not a filing step). The
   console chat's prompt restates this skill's rules. A change to the survey,
-  the sizing gate, the structure rules or the specificity contract here must
-  change the runner's authoring prompt
+  the posture rules, the sizing gate, the structure rules or the specificity
+  contract here must change the runner's authoring prompt
   (`runner/autop_runner/executor/authoring_prompt.py` in `autop-dev/runner`)
   in the same release, and the reverse.
